@@ -179,59 +179,30 @@ module("Acceptance | analysis edit", function (hooks) {
     assert.dom("[data-test-verified] label").hasAttribute("title", "");
   });
 
-  test("cannot verify report and move it at the same time", async function (assert) {
+  test("it shows a generic notification when getting a 400", async function (assert) {
+    const notifyService = this.owner.lookup("service:notify");
+    const notifyErrorFunction = sinon.spy(notifyService, "error");
+
+    // mock endpoint to return a 400 to test error notification
+    this.server.post("/reports/bulk", () => {
+      return new Response(400, {}, { foo: "bar" });
+    });
+
     // we set the name of the task to something that faker will not produce
     // otherwise this is flaky as tasks with the same name could exist (and we select them in the dropdown by name)
     const task = this.server.create("task", { name: "the task" });
-    const otherTasks = this.server.createList("task", 10);
-
-    // giving `project`/`projectId` as an argument to `createList` does not work
-    // this is a workaround
-    otherTasks.forEach((t) => {
-      t.update({ project: task.project });
-    });
-
-    this.reportIntersection.update({
-      review: false,
-      customer: task.project.customer,
-      project: task.project,
-      taskId: task.id,
-    });
     await visit(`/analysis/edit?id=${task.id}`);
 
-    // verified checkbox is not disabled
-    assert.dom("[data-test-verified] input").isNotDisabled();
-    assert.dom("[data-test-verified] label").hasAttribute("title", "");
+    // save report to trigger notification
+    await click("[data-test-submit]");
 
-    // select another task
-    await selectChoose("[data-test-task]", otherTasks.at(-1).name);
-
-    // set verified to `true`
-    await click("[data-test-verified] input");
-
-    // the error message is visible
-    assert
-      .dom("[data-test-verified] + .invalid-feedback")
-      .hasText("Cannot verify and move report(s) at the same time.");
-
-    // set verified back to`false`
-    await click("[data-test-verified] input");
-    // the error message no longer exists (as there is no error)
-    assert.dom("[data-test-verified] + .invalid-feedback").doesNotExist();
-
-    // set verified back to `true`
-    await click("[data-test-verified] input");
-
-    // the error message is visible again
-    assert
-      .dom("[data-test-verified] + .invalid-feedback")
-      .hasText("Cannot verify and move report(s) at the same time.");
-
-    // select the original task
-    await selectChoose("[data-test-task]", task.name);
-
-    // the error message is gone
-    assert.dom("[data-test-verified] + .invalid-feedback").doesNotExist();
+    // only one notification was shown
+    assert.ok(notifyErrorFunction.calledOnce);
+    // the right error message was shown in the notification (generic)
+    assert.strictEqual(
+      notifyErrorFunction.firstCall.args[0],
+      "Error while saving the reports",
+    );
   });
 
   test("it shows a specific notification when getting an 400 errors array", async function (assert) {

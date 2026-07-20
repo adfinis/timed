@@ -321,7 +321,7 @@ import Void from "timed/components/void";
                           }}
                         >Reset</button>
                       </div>
-                      <f.submit />
+                      <f.submit data-test-submit />
                     </c.footer>
                   </TaskSelection>
                 </Card>
