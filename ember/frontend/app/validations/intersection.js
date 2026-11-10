@@ -48,10 +48,15 @@ const validateReviewCommentRejected = (
   return true;
 };
 
-const validateVerified = (newValue) => {
+const validateVerified = (key, newValue, oldValue, changes, content) => {
   if (!newValue) {
     // when verified is false, it is valid
     return true;
+  }
+
+  const review = changes.review ?? content.review;
+  if (review && newValue) {
+    return "Report can't be set as needs review and verified.";
   }
   return true;
 };
@@ -71,8 +76,17 @@ const validateTask = (key, newValue, oldValue, changes, content) => {
   );
 };
 
+const validateReview = (key, newValue, oldValue, changes, content) => {
+  const verified = changes.verified ?? content.verified;
+  if (verified && newValue) {
+    return "Report can't be set as needs review and verified.";
+  }
+  return true;
+};
+
 export default {
   verified: validateVerified,
+  review: validateReview,
   task: validateTask,
   reviewComment: [
     validateReviewCommentRejected,
