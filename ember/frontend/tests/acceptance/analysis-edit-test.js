@@ -1,7 +1,9 @@
 import { click, fillIn, currentURL, visit } from "@ember/test-helpers";
 import { selectChoose } from "ember-power-select/test-support";
 import { authenticateSession } from "ember-simple-auth/test-support";
+import { Response } from "miragejs";
 import { module, test } from "qunit";
+import sinon from "sinon";
 
 import { setupApplicationTest } from "timed/tests/helpers";
 
@@ -230,6 +232,46 @@ module("Acceptance | analysis edit", function (hooks) {
 
     // the error message is gone
     assert.dom("[data-test-verified] + .invalid-feedback").doesNotExist();
+  });
+
+  test("it shows a specific notification when getting an 400 errors array", async function (assert) {
+    const notifyService = this.owner.lookup("service:notify");
+    const notifyErrorFunction = sinon.spy(notifyService, "error");
+
+    // mock endpoint to return a 400 to test error notification
+    this.server.post("/reports/bulk", () => {
+      return new Response(
+        400,
+        {},
+        {
+          errors: [
+            {
+              detail: "Reports can't both be set as `review` and `verified`.",
+              status: "400",
+              source: { pointer: "/data" },
+              code: "invalid",
+            },
+          ],
+        },
+      );
+    });
+
+    // we set the name of the task to something that faker will not produce
+    // otherwise this is flaky as tasks with the same name could exist (and we select them in the dropdown by name)
+    const task = this.server.create("task", { name: "the task" });
+
+    await visit(`/analysis/edit?id=${task.id}`);
+
+    // save report to trigger notification
+    await click("[data-test-submit]");
+
+    // only one notification was shown
+    assert.ok(notifyErrorFunction.calledOnce);
+    // the right error message was shown in the notification (specific)
+    assert.strictEqual(
+      notifyErrorFunction.firstCall.args[0],
+      "Reports can't both be set as `review` and `verified`.",
+    );
   });
 
   test("review comment validation", async function (assert) {
