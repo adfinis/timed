@@ -37,7 +37,7 @@ def test_authentication(
     requests_mock.get(settings.OIDC_OP_USER_ENDPOINT, text=json.dumps(userinfo))
 
     if not is_id_token:
-        userinfo = {"client_id": "test_client", "sub": "1"}
+        userinfo = {"client_id": "timed-public", "sub": "1"}
         requests_mock.get(
             settings.OIDC_OP_USER_ENDPOINT, status_code=status.HTTP_401_UNAUTHORIZED
         )
@@ -167,3 +167,20 @@ def test_userinfo_introspection_failure(
     with pytest.raises(AuthenticationFailed):
         OIDCAuthentication().authenticate(request)
     cache.clear()
+
+
+@pytest.mark.django_db
+def test_authentication_not_allowed_client_id(
+    rf,
+    requests_mock,
+    settings,
+):
+    userinfo = {"client_id": "foobar_client", "sub": "1"}
+    requests_mock.get(
+        settings.OIDC_OP_USER_ENDPOINT, status_code=status.HTTP_401_UNAUTHORIZED
+    )
+    requests_mock.post(settings.OIDC_OP_INTROSPECT_ENDPOINT, text=json.dumps(userinfo))
+
+    request = rf.get("/openid", HTTP_AUTHORIZATION="Bearer Token")
+    with pytest.raises(exceptions.AuthenticationFailed):
+        OIDCAuthentication().authenticate(request)

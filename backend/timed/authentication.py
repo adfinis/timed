@@ -56,8 +56,8 @@ class TimedOIDCAuthenticationBackend(OIDCAuthenticationBackend):
                     claims = self.cached_request(
                         self.get_introspection, access_token, "auth.introspection"
                     )
-                    if "client_id" not in claims:
-                        msg = "client_id not present in introspection"
+                    if claims.get("client_id") != settings.OIDC_RP_CLIENT_ID:
+                        msg = "Invalid or mismatched client_id in token introspection response"
                         raise SuspiciousOperation(msg)
                 except requests.HTTPError as e:
                     # if the authorization fails it's not a valid client or
