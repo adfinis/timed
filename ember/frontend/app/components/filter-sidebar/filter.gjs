@@ -7,12 +7,12 @@ import { DateTime } from "luxon";
 
 import Datepicker from "timed/components/datepicker";
 
-function ensureDateTime(value) {
-  return typeof value === "string" && value
-    ? DateTime.fromISO(value)
-    : value || undefined;
-}
-
+/** @return {DateTime | undefined} */
+const ensureDateTime = (value) => {
+  if (!value) return; // handle empty values (including empty strings)
+  if (typeof value !== "string") return value;
+  return DateTime.fromISO(value);
+};
 <template>
   <div ...attributes>
     {{#let (uniqueId) as |id|}}
