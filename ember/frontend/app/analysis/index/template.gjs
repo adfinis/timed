@@ -145,20 +145,14 @@ const AnalysisIndexTemplate = <template>
                 data-test-filter-from-date
                 @label="From"
                 @type="date"
-                @selected={{if
-                  @controller.fromDate
-                  (@controller.dateFromString @controller.fromDate)
-                }}
+                @selected={{@controller.fromDate}}
                 @onChange={{fn @controller.updateParam "fromDate"}}
               />
               <fs.filter
                 data-test-filter-to-date
                 @label="To"
                 @type="date"
-                @selected={{if
-                  @controller.toDate
-                  (@controller.dateFromString @controller.toDate)
-                }}
+                @selected={{@controller.toDate}}
                 @onChange={{fn @controller.updateParam "toDate"}}
               />
               <DateButtons

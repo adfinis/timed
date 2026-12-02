@@ -11,7 +11,7 @@ import {
   task,
   hash,
 } from "ember-concurrency";
-import { DateTime, Duration } from "luxon";
+import { Duration } from "luxon";
 
 import config from "../../config/environment";
 
@@ -173,7 +173,7 @@ export default class AnalysisController extends QPController {
   @action
   updateParam(key, value) {
     this[key] = ["toDate", "fromDate"].includes(key)
-      ? value.toISODate()
+      ? value?.toISODate()
       : value;
     this._reset();
   }
@@ -410,10 +410,6 @@ export default class AnalysisController extends QPController {
     } else {
       this.selectedReportIds = [...selected, report.id];
     }
-  }
-
-  dateFromString(str) {
-    return DateTime.fromISO(str);
   }
 
   @action

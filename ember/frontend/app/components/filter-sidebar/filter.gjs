@@ -3,9 +3,16 @@ import { on } from "@ember/modifier";
 import optional from "@nullvoxpopuli/ember-composable-helpers/helpers/optional";
 import pick from "@nullvoxpopuli/ember-composable-helpers/helpers/pick";
 import { eq, not, or } from "ember-truth-helpers";
+import { DateTime } from "luxon";
 
 import Datepicker from "timed/components/datepicker";
 
+/** @return {DateTime | undefined} */
+const ensureDateTime = (value) => {
+  if (!value) return; // handle empty values (including empty strings)
+  if (typeof value !== "string") return value;
+  return DateTime.fromISO(value);
+};
 <template>
   <div ...attributes>
     {{#let (uniqueId) as |id|}}
@@ -36,7 +43,7 @@ import Datepicker from "timed/components/datepicker";
       {{else if (eq @type "date")}}
         <Datepicker
           @id={{id}}
-          @value={{@selected}}
+          @value={{ensureDateTime @selected}}
           @onChange={{optional @onChange}}
           @placeholder={{@placeholder}}
           @name={{or @name "date"}}

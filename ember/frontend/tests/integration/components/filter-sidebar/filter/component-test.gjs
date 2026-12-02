@@ -112,6 +112,26 @@ module("Integration | Component | filter sidebar/filter", function (hooks) {
     );
   });
 
+  test("accepts ISO date strings", async function (assert) {
+    this.set("selected", "2017-11-01");
+
+    await render(
+      <template>
+        <Filter
+          @type="date"
+          @selected={{this.selected}}
+          @onChange={{fn (mut this.selected)}}
+        />
+      </template>,
+    );
+
+    assert.dom("input").hasValue("01.11.2017");
+
+    this.set("selected", undefined);
+
+    assert.dom("input").hasValue("");
+  });
+
   test("works with type search", async function (assert) {
     this.set("selected", "foobar");
 

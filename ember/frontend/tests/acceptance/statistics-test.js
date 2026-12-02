@@ -70,6 +70,24 @@ module("Acceptance | statistics", function (hooks) {
     assert.dom("tfoot").includesText("Total");
   });
 
+  test("clears the end date when selecting the current month", async function (assert) {
+    await visit("/statistics");
+
+    await click('[data-test-preset-date="4"]');
+
+    assert.ok(currentURL().includes("toDate="));
+
+    await click('[data-test-preset-date="1"]');
+
+    assert.ok(
+      currentURL().includes(
+        `fromDate=${DateTime.now().startOf("month").toISODate()}`,
+      ),
+    );
+    assert.notOk(currentURL().includes("toDate="));
+    assert.dom("[data-test-filter-to-date] input").hasValue("");
+  });
+
   test("can filter and reset filter", async function (assert) {
     await visit("/statistics");
 
@@ -154,9 +172,13 @@ module("Acceptance | statistics", function (hooks) {
       1,
     );
 
-    assert.dom("[data-test-filter-from-date] input").exists();
+    assert
+      .dom("[data-test-filter-from-date] input")
+      .hasValue(dateToString(DateTime.fromISO(params.fromDate)));
 
-    assert.dom("[data-test-filter-to-date] input").exists();
+    assert
+      .dom("[data-test-filter-to-date] input")
+      .hasValue(dateToString(DateTime.fromISO(params.toDate)));
 
     assert.dom("[data-test-filter-review] .btn.active").exists();
     assert.dom("[data-test-filter-not-billable] .btn.active").exists();
