@@ -8,6 +8,7 @@ import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { focusTrap } from "ember-focus-trap";
 import { array } from "@ember/helper";
+import { modifier } from "ember-modifier";
 
 export interface ModalHeaderSignature {
   Args: {
@@ -81,6 +82,19 @@ const ModalBody = <template>
   </CardBlock>
 </template> satisfies TOC<ModalSegmentSignature>;
 
+const onEscape = modifier(
+  (_element, [onClose]: [(e: KeyboardEvent) => void]) => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose(e);
+      }
+    };
+
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  },
+);
+
 class ModalOverlay extends Component<ModalOverlaySignature> {
   id: string;
 
@@ -106,6 +120,7 @@ class ModalOverlay extends Component<ModalOverlaySignature> {
       id={{this.id}}
       {{! template-lint-disable no-invalid-interactive }}
       {{on "click" this.handleClick}}
+      {{onEscape @onClose}}
       ...attributes
     >
       {{yield}}
