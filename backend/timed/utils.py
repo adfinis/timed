@@ -23,3 +23,8 @@ def round_time(t: time) -> time:
 def round_timedelta(td: timedelta) -> timedelta:
     """Round a datetime.timedelta to the nearest 15min."""
     return timedelta(seconds=max(15 * 60, round(td.seconds / (15 * 60)) * 15 * 60))
+
+
+def get_user_display_name(user):
+    """Return the user's full name or fall back to their username."""
+    return user.get_full_name() or user.username

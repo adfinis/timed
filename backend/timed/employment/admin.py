@@ -154,7 +154,7 @@ class UserAdmin(UserAdmin):
         "is_staff",
         "is_active",
     )
-    search_fields = ("username",)
+    search_fields = ("username", "first_name", "last_name")
 
     actions = (
         "disable_users",

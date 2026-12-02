@@ -9,22 +9,31 @@ from nested_inline.admin import NestedModelAdmin, NestedStackedInline
 from timed.forms import DurationInHoursField
 from timed.projects import models
 from timed.redmine.admin import RedmineProjectInline
+from timed.utils import get_user_display_name
 
 
-class CustomerAssigneeInline(admin.TabularInline):
+class AssigneeInlineMixin:
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if db_field.name == "user" and field is not None:
+            field.label_from_instance = get_user_display_name
+        return field
+
+
+class CustomerAssigneeInline(AssigneeInlineMixin, admin.TabularInline):
     autocomplete_fields = ("user",)
     model = models.CustomerAssignee
     extra = 0
 
 
-class ProjectAssigneeInline(admin.StackedInline):
+class ProjectAssigneeInline(AssigneeInlineMixin, admin.StackedInline):
     inlines = ()
     autocomplete_fields = ("user",)
     model = models.ProjectAssignee
     extra = 0
 
 
-class TaskAssigneeInline(NestedStackedInline):
+class TaskAssigneeInline(AssigneeInlineMixin, NestedStackedInline):
     autocomplete_fields = ("user",)
     model = models.TaskAssignee
     extra = 1
