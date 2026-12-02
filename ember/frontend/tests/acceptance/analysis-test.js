@@ -9,6 +9,7 @@ import {
 } from "@ember/test-helpers";
 import { selectChoose } from "ember-power-select/test-support";
 import { authenticateSession } from "ember-simple-auth/test-support";
+import { DateTime } from "luxon";
 import { module, test } from "qunit";
 
 import config from "../../config/environment";
@@ -71,6 +72,24 @@ module("Acceptance | analysis", function (hooks) {
     );
 
     assert.dom(".export-buttons .btn:first-child").isDisabled();
+  });
+
+  test("clears the end date when selecting the current month", async function (assert) {
+    await visit("/analysis");
+
+    await click('[data-test-preset-date="4"]');
+
+    assert.ok(currentURL().includes("toDate="));
+
+    await click('[data-test-preset-date="1"]');
+
+    assert.ok(
+      currentURL().includes(
+        `fromDate=${DateTime.now().startOf("month").toISODate()}`,
+      ),
+    );
+    assert.notOk(currentURL().includes("toDate="));
+    assert.dom("[data-test-filter-to-date] input").hasValue("");
   });
 
   test("can filter and reset filter", async function (assert) {
