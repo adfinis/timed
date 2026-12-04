@@ -77,11 +77,12 @@ class TimedOIDCAuthenticationBackend(OIDCAuthenticationBackend):
         claims = self.get_userinfo_or_introspection(access_token)
 
         users = self.filter_users_by_claims(claims)
+        user = users.first()
 
-        if len(users) == 1:
-            user = users.get()
+        if user:
             self.update_user_from_claims(user, claims)
             return user
+
         if settings.OIDC_CREATE_USER:
             return self.create_user(claims)
         LOGGER.debug(
