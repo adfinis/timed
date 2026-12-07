@@ -1221,7 +1221,7 @@ def test_report_export(
 
     url = reverse("report-export")
 
-    with django_assert_num_queries(7):
+    with django_assert_num_queries(6):
         response = internal_employee_client.get(url, data={"file_type": file_type})
 
     assert response.status_code == status.HTTP_200_OK
