@@ -559,6 +559,15 @@ class ReportSplitSerializer(Serializer):
                 _("Total split time must match the original report's duration.")
             )
 
+        if second_report.get("duration") <= timedelta(
+            minutes=0
+        ) or updated_original_report.get("duration") <= timedelta(minutes=0):
+            raise ValidationError(
+                _(
+                    "Durations of the original and second report have to be greater than 0."
+                )
+            )
+
         return data
 
     class Meta:

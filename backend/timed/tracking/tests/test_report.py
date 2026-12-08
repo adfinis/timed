@@ -2233,7 +2233,6 @@ def test_report_bulk_customer_change_requires_review_comment(
         "updated_comment",
         "new_comment",
         "split_comment",
-        "new_duration",
         "original_duration",
     ),
     [
@@ -2241,7 +2240,6 @@ def test_report_bulk_customer_change_requires_review_comment(
             "updated comment",
             "new_comment",
             "split comment",
-            timedelta(hours=3, minutes=30),
             timedelta(hours=7, minutes=30),
         )
     ],
@@ -2249,6 +2247,7 @@ def test_report_bulk_customer_change_requires_review_comment(
 @pytest.mark.parametrize(
     (
         "updated_duration",
+        "new_duration",
         "verified",
         "original_report_exists",
         "expected",
@@ -2257,24 +2256,75 @@ def test_report_bulk_customer_change_requires_review_comment(
     ),
     [
         # default
-        (timedelta(hours=4), False, True, status.HTTP_200_OK, None, False),
+        (
+            timedelta(hours=4),
+            timedelta(hours=3, minutes=30),
+            False,
+            True,
+            status.HTTP_200_OK,
+            None,
+            False,
+        ),
         # missing field
-        (None, False, True, status.HTTP_400_BAD_REQUEST, None, False),
+        (
+            None,
+            timedelta(hours=3, minutes=30),
+            False,
+            True,
+            status.HTTP_400_BAD_REQUEST,
+            None,
+            False,
+        ),
         # verified original report
-        (timedelta(hours=4), True, True, status.HTTP_403_FORBIDDEN, None, False),
+        (
+            timedelta(hours=4),
+            timedelta(hours=3, minutes=30),
+            True,
+            True,
+            status.HTTP_403_FORBIDDEN,
+            None,
+            False,
+        ),
         # durations do not match
         (
             timedelta(hours=5),
+            timedelta(hours=3, minutes=30),
             False,
             True,
             status.HTTP_400_BAD_REQUEST,
             "Total split time must match the original report's duration.",
             False,
         ),
+        # invalid duration
+        (
+            timedelta(hours=0),
+            timedelta(hours=7, minutes=30),
+            False,
+            True,
+            status.HTTP_400_BAD_REQUEST,
+            "Durations of the original and second report have to be greater than 0.",
+            False,
+        ),
         # original report does not exist
-        (timedelta(hours=4), False, False, status.HTTP_404_NOT_FOUND, None, False),
+        (
+            timedelta(hours=4),
+            timedelta(hours=3, minutes=30),
+            False,
+            False,
+            status.HTTP_404_NOT_FOUND,
+            None,
+            False,
+        ),
         # database rollback
-        (timedelta(hours=4), False, True, status.HTTP_409_CONFLICT, None, True),
+        (
+            timedelta(hours=4),
+            timedelta(hours=3, minutes=30),
+            False,
+            True,
+            status.HTTP_409_CONFLICT,
+            None,
+            True,
+        ),
     ],
 )
 def test_report_split(
