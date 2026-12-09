@@ -389,6 +389,30 @@ export default class AnalysisController extends QPController {
     }
   });
 
+  get canSplit() {
+    if (this.selectedReportIds.length !== 1) {
+      return false;
+    }
+
+    const report = this.store.peekRecord("report", this.selectedReportIds[0]);
+    if (!report) {
+      return false;
+    }
+
+    return report.duration.as("minutes") >= 30;
+  }
+
+  @action
+  split(event) {
+    const id = event ? this.selectedReportIds[0] : [];
+    this.router.transitionTo("analysis.split", id, {
+      queryParams: serializeQueryParams(
+        this.allQueryParams,
+        queryParamsState(this),
+      ),
+    });
+  }
+
   @action
   edit(selectedIds = [], event) {
     this.scrollRestorer.storeScrollPosition();

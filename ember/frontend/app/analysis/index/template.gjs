@@ -263,6 +263,16 @@ const AnalysisIndexTemplate = <template>
             {{#let @controller.data.lastSuccessful.value as |reports|}}
               <div class="flex justify-end gap-x-2">
                 {{#if @controller.selectedReportIds.length}}
+                  {{#if @controller.canSplit}}
+                    <button
+                      data-test-split
+                      type="button"
+                      class="btn btn-success"
+                      {{on "click" @controller.split}}
+                    >
+                      Split report
+                    </button>
+                  {{/if}}
                   <button
                     data-test-edit-selected
                     type="button"
