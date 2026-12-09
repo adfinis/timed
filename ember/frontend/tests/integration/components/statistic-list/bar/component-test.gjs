@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { find, render } from "@ember/test-helpers";
 import { setupRenderingTest } from "ember-qunit";
 import { module, test } from "qunit";
 
@@ -166,5 +166,35 @@ module("Integration | Component | statistic list/bar", function (hooks) {
     assert.true(remainingEelement.classList.contains("before:bg-danger"));
     assert.true(element.classList.contains("before:bg-danger"));
     assert.false(element.classList.contains("before:bg-success"));
+  });
+
+  test("renders a goal indicator at the budget position", async function (assert) {
+    await render(<template><Bar @value={{0.5}} @goal={{0.75}} /></template>);
+
+    const goal = find("[data-test-bar-goal]");
+
+    assert.ok(goal);
+    assert.strictEqual(
+      window.getComputedStyle(goal).getPropertyValue("--value").trim(),
+      "0.75",
+    );
+  });
+
+  test("does not render a goal indicator without a budget", async function (assert) {
+    await render(<template><Bar @value={{0.5}} @goal={{0}} /></template>);
+
+    assert.dom("[data-test-bar-goal]").doesNotExist();
+  });
+
+  test("limits the goal indicator position to 99 percent", async function (assert) {
+    await render(<template><Bar @value={{0.5}} @goal={{1}} /></template>);
+
+    const goal = find("[data-test-bar-goal]");
+
+    assert.ok(goal);
+    assert.strictEqual(
+      window.getComputedStyle(goal).getPropertyValue("--value").trim(),
+      "0.99",
+    );
   });
 });
