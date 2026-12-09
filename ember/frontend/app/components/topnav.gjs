@@ -119,6 +119,7 @@ export default class Topnav extends Component {
             <ListItem>
               <LinkTo0
                 @onClick={{fn (mut this.expand) false}}
+                class="!grid-cols-1 justify-items-center"
                 title="Open Timed documentation for current page"
                 href={{this.docs.endpoint}}
                 target="_blank"
