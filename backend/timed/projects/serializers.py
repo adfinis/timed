@@ -152,7 +152,7 @@ class TaskSerializer(ModelSerializer):
         return {}
 
     def validate(self, data):
-        """Validate the role of the user.
+        """Validate project status and the role of the user.
 
         Check if the user is a manager on the corresponding
         project or customer when he wants to create a new task.
@@ -162,6 +162,13 @@ class TaskSerializer(ModelSerializer):
         """
         request = self.context["request"]
         user = request.user
+        project = data.get("project")
+        if (self.instance and self.instance.project.archived) or (
+            project and project.archived
+        ):
+            msg = "Tasks of archived projects cannot be created or updated"
+            raise exceptions.ValidationError(msg)
+
         # check if user is manager when updating a task
         if self.instance:
             if (

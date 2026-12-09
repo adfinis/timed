@@ -143,6 +143,37 @@ module("Acceptance | projects", function (hooks) {
     assert.dom("[data-test-table-archived]").hasClass("fa-square-check");
   });
 
+  test("cannot edit tasks in an archived project", async function (assert) {
+    const project = this.server.create("project", "withBillingType", {
+      archived: true,
+      remainingEffortTracking: true,
+    });
+
+    this.server.create("task", { project });
+
+    await visit("/projects");
+
+    await selectChoose("[data-test-customer-selection]", project.customer.name);
+    await selectChoose("[data-test-project-selection]", project.name);
+
+    assert.dom("[data-test-add-task]").isDisabled();
+
+    await click("[data-test-task-table-row]");
+
+    assert.dom("[data-test-task-form]").exists();
+    assert.dom("[data-test-name]").isDisabled();
+    assert.dom("[data-test-reference]").isDisabled();
+    assert.dom("[data-test-estimated-time]").isDisabled();
+    assert.dom("[data-test-remaining-effort]").isDisabled();
+    assert.dom("[data-test-archived] input").isDisabled();
+    assert.dom("[data-test-save]").isDisabled();
+    assert.dom("[data-test-cancel]").isNotDisabled();
+
+    await click("[data-test-cancel]");
+
+    assert.dom("[data-test-task-form]").doesNotExist();
+  });
+
   test("shows all customers to superuser", async function (assert) {
     const user = this.server.create("user", { isSuperuser: true });
     this.server.create("project");
