@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, time, timedelta
+from datetime import time, timedelta
 from typing import TYPE_CHECKING
 
 from django.contrib.auth import get_user_model
@@ -252,7 +252,7 @@ class ReportSerializer(
         ):
             data["billed"] = data.get("task").project.billed
 
-        current_employment = Employment.objects.get_at(user=user, date=date.today())
+        current_employment = user.get_active_employment()
 
         if (
             self.context["request"].method == "POST"

@@ -1,9 +1,6 @@
-from datetime import date
-
 from django.db.models import Q
 from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticated
 
-from timed.employment import models as employment_models
 from timed.projects import models as projects_models
 from timed.tracking import models as tracking_models
 
@@ -170,8 +167,7 @@ class IsInternal(IsAuthenticated):
         if not super().has_permission(request, view):  # pragma: no cover
             return False
 
-        employment = request.user.get_active_employment()
-        if employment:
+        if employment := request.user.get_active_employment():
             return not employment.is_external
         return False
 
@@ -179,36 +175,12 @@ class IsInternal(IsAuthenticated):
         if not super().has_object_permission(request, view, obj):  # pragma: no cover
             return False
 
-        employment = employment_models.Employment.objects.get_at(
-            user=request.user, date=date.today()
-        )
-        if employment:
+        if employment := request.user.get_active_employment():
             return not employment.is_external
         return False  # pragma: no cover
 
 
-class IsExternal(IsAuthenticated):
-    """Allows access only to external employees."""
-
-    def has_permission(self, request, view):
-        if not super().has_permission(request, view):  # pragma: no cover
-            return False
-
-        employment = request.user.get_active_employment()
-        if employment:
-            return employment.is_external
-        return False
-
-    def has_object_permission(self, request, view, obj):
-        if not super().has_object_permission(request, view, obj):  # pragma: no cover
-            return False
-
-        employment = employment_models.Employment.objects.get_at(
-            user=request.user, date=date.today()
-        )
-        if employment:
-            return employment.is_external
-        return False  # pragma: no cover
+IsExternal = ~IsInternal
 
 
 class IsManager(IsAuthenticated):
