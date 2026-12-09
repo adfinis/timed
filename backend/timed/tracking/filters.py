@@ -13,7 +13,7 @@ from django_filters.rest_framework import (
     FilterSet,
 )
 
-from timed.filters import IdFilter, IdInFilter
+from timed.filters import IdFilter, IdInFilter, filter_or_exclude
 from timed.projects.models import CustomerAssignee, ProjectAssignee, TaskAssignee
 from timed.tracking import models
 
@@ -34,10 +34,7 @@ class ActivityFilterSet(FilterSet):
         value: bool,  # noqa: FBT001
     ) -> QuerySet[models.Activity]:
         """Filter activities by being currently active or not."""
-        active_activities = Q(to_time__exact=None)
-        if not value:
-            return qs.exclude(active_activities)
-        return qs.filter(active_activities)
+        return filter_or_exclude(qs, value, to_time__exact=None)
 
     class Meta:
         """Meta information for the activity filter set."""
@@ -152,43 +149,25 @@ class ReportFilterSet(FilterSet):
         user. If set to `False` to not editable.
         """
         user = self.request.user
+
+        # superuser can edit everything
+        if user.is_superuser:
+            return queryset if value else queryset.none()
+
+        unfinished_filter = Q(verified_by__isnull=True)
+
+        if user.is_accountant:
+            return filter_or_exclude(queryset, value, unfinished_filter)
+
         assignee_filter = (
             # avoid duplicates by using subqueries instead of joins
             Q(user__in=user.supervisees.values("id"))
-            | Q(
-                task__task_assignees__user=user,
-                task__task_assignees__is_reviewer=True,
-            )
-            | Q(
-                task__project__project_assignees__user=user,
-                task__project__project_assignees__is_reviewer=True,
-            )
-            | Q(
-                task__project__customer__customer_assignees__user=user,
-                task__project__customer__customer_assignees__is_reviewer=True,
-            )
             | Q(user=user)
+            | queryset.assignee_filter(user=user, is_reviewer=True)
         )
-        unfinished_filter = Q(verified_by__isnull=True)
         editable_filter = assignee_filter & unfinished_filter
-
-        if value:  # editable
-            if user.is_superuser:
-                # superuser may edit all reports
-                return queryset
-            if user.is_accountant:
-                return queryset.filter(unfinished_filter)
-            # only owner, reviewer or supervisor may change unverified reports
-            return queryset.filter(editable_filter).distinct()
-
-        # not editable
-        if user.is_superuser:
-            # no reports which are not editable
-            return queryset.none()
-        if user.is_accountant:
-            return queryset.exclude(unfinished_filter)
-
-        return queryset.exclude(editable_filter)
+        # only owner, reviewer or supervisor may change unverified reports
+        return filter_or_exclude(queryset, value, editable_filter)
 
     def filter_cost_center(
         self, queryset: QuerySet[models.Report], _name: str, value: int
