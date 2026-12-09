@@ -348,3 +348,115 @@ def test_task_detail_spent_billable(internal_employee_client, task, report_facto
     json = res.json()
     assert json["meta"]["spent-time"] == "00:30:00"
     assert json["meta"]["spent-billable"] == "00:00:00"
+
+
+@pytest.mark.parametrize(
+    ("archived", "expected"),
+    [
+        (False, status.HTTP_200_OK),
+        (True, status.HTTP_400_BAD_REQUEST),
+    ],
+)
+@pytest.mark.parametrize("is_superuser", [False, True])
+def test_task_update_archived_project(
+    internal_employee_client,
+    task_factory,
+    project_assignee_factory,
+    archived,
+    expected,
+    is_superuser,
+):
+    user = internal_employee_client.user
+    user.is_superuser = is_superuser
+    user.save(update_fields=["is_superuser"])
+
+    task = task_factory(project__archived=archived)
+    project_assignee_factory(
+        user=internal_employee_client.user,
+        project=task.project,
+        is_manager=True,
+    )
+
+    original_name = task.name
+    url = reverse("task-detail", args=[task.id])
+
+    response = internal_employee_client.patch(
+        url,
+        {
+            "data": {
+                "type": "tasks",
+                "id": task.id,
+                "attributes": {"name": "Updated task"},
+            }
+        },
+    )
+
+    assert response.status_code == expected
+
+    task.refresh_from_db()
+    assert task.name == (original_name if archived else "Updated task")
+
+
+def test_task_create_archived_project(
+    internal_employee_client,
+    project_factory,
+    project_assignee_factory,
+):
+    project = project_factory(archived=True)
+    project_assignee_factory(
+        user=internal_employee_client.user,
+        project=project,
+        is_manager=True,
+    )
+
+    response = internal_employee_client.post(
+        reverse("task-list"),
+        {
+            "data": {
+                "type": "tasks",
+                "attributes": {"name": "New task"},
+                "relationships": {
+                    "project": {"data": {"type": "projects", "id": project.pk}}
+                },
+            }
+        },
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert not project.tasks.exists()
+
+
+def test_task_move_to_archived_project(
+    internal_employee_client,
+    task_factory,
+    project_factory,
+    project_assignee_factory,
+):
+    task = task_factory()
+    target_project = project_factory(archived=True)
+    original_project_id = task.project_id
+
+    for project in (task.project, target_project):
+        project_assignee_factory(
+            user=internal_employee_client.user,
+            project=project,
+            is_manager=True,
+        )
+
+    response = internal_employee_client.patch(
+        reverse("task-detail", args=[task.pk]),
+        {
+            "data": {
+                "type": "tasks",
+                "id": task.pk,
+                "relationships": {
+                    "project": {"data": {"type": "projects", "id": target_project.pk}}
+                },
+            }
+        },
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    task.refresh_from_db()
+    assert task.project_id == original_project_id
