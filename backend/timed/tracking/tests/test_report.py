@@ -593,6 +593,47 @@ def test_report_update_bulk(
     assert report.task == task
 
 
+def test_report_update_bulk_filter_comment(
+    internal_employee_client,
+    report_factory,
+):
+    user = internal_employee_client.user
+    matching_report = report_factory(
+        user=user,
+        comment="customer meeting",
+        not_billable=False,
+    )
+    other_report = report_factory(
+        user=user,
+        task=matching_report.task,
+        comment="internal documentation",
+        not_billable=False,
+    )
+
+    url = reverse("report-bulk")
+
+    data = {
+        "data": {
+            "type": "report-bulks",
+            "id": None,
+            "attributes": {"not-billable": True},
+        }
+    }
+
+    response = internal_employee_client.post(
+        url,
+        data,
+        query_params={"editable": "1", "comment": "customer meeting"},
+    )
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+
+    matching_report.refresh_from_db()
+    other_report.refresh_from_db()
+
+    assert matching_report.not_billable
+    assert not other_report.not_billable
+
+
 def test_report_update_bulk_verify_non_reviewer(
     internal_employee_client,
     report_factory,
