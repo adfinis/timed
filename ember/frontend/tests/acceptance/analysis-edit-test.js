@@ -6,6 +6,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 
 import { setupApplicationTest } from "timed/tests/helpers";
+import { setBreakpoint } from "timed/tests/helpers/responsive";
 
 module("Acceptance | analysis edit", function (hooks) {
   setupApplicationTest(hooks);
@@ -64,12 +65,59 @@ module("Acceptance | analysis edit", function (hooks) {
     assert.strictEqual(currentURL(), "/analysis?ordering=-date%2Cid");
   });
 
+  test("applies the comment filter when editing all reports", async function (assert) {
+    assert.expect(4);
+
+    const comment = "customer meeting";
+
+    setBreakpoint("md");
+
+    this.server.create("report", {
+      userId: this.user.id,
+      comment,
+    });
+
+    this.server.get("/reports/intersection", (schema, request) => {
+      assert.strictEqual(request.queryParams.comment, comment);
+
+      return schema.reportIntersections.first();
+    });
+
+    this.server.post("/reports/bulk", (_, request) => {
+      assert.strictEqual(request.queryParams.comment, comment);
+
+      return new Response(204);
+    });
+
+    await visit("/analysis?editable=1&comment=customer%20meeting");
+    await click("[data-test-edit-all]");
+
+    await click("[data-test-not-billable] input");
+    await click("[data-test-submit]");
+
+    const url = new URL(currentURL(), window.location.origin);
+
+    assert.strictEqual(url.pathname, "/analysis");
+    assert.strictEqual(url.searchParams.get("comment"), comment);
+  });
+
   test("can cancel", async function (assert) {
     await visit("/analysis/edit");
 
     await click("[data-test-cancel]");
 
     assert.strictEqual(currentURL(), "/analysis?ordering=-date%2Cid");
+  });
+
+  test("preserves the comment filter when cancelling", async function (assert) {
+    await visit("/analysis/edit?comment=customer%20meeting");
+
+    await click("[data-test-cancel]");
+
+    assert.strictEqual(
+      new URL(currentURL(), window.location.origin).searchParams.get("comment"),
+      "customer meeting",
+    );
   });
 
   test("can reset", async function (assert) {

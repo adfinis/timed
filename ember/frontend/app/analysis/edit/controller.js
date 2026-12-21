@@ -32,6 +32,7 @@ const TOOLTIP_NEEDS_REVIEW = "Please review selected reports before verifying.";
 export default class AnalysisEditController extends Controller {
   queryParams = [
     "customer",
+    "comment",
     "costCenter",
     "project",
     "task",
@@ -65,6 +66,7 @@ export default class AnalysisEditController extends Controller {
   @tracked user;
   @tracked reviewer;
   @tracked customer;
+  @tracked comment;
   @tracked project;
   @tracked task;
   @tracked billingType;
