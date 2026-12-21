@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 from copy import deepcopy
-from datetime import date
 from operator import attrgetter, itemgetter
 from typing import TYPE_CHECKING
 
@@ -20,7 +19,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
-from timed.employment.models import Employment, PublicHoliday, User
+from timed.employment.models import PublicHoliday, User
 from timed.permissions import (
     IsAccountant,
     IsAuthenticated,
@@ -142,9 +141,9 @@ class ReportViewSet(ModelViewSet):
             "task", "user", "task__project", "task__project__customer"
         )
 
-        try:
-            current_employment = Employment.objects.get_at(user=user, date=date.today())
-        except Employment.DoesNotExist:
+        current_employment = user.get_active_employment()
+
+        if current_employment is None:
             if CustomerAssignee.objects.filter(user=user, is_customer=True).exists():
                 return queryset.filter(
                     Q(

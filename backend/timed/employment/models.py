@@ -394,7 +394,12 @@ class User(AbstractUser):
         Get current active employment of the user.
         If the user doesn't have a return None.
         """
+        if hasattr(self, "_active_employment"):
+            return self._active_employment
         try:
-            return Employment.objects.get_at(user=self, date=date.today())
+            self._active_employment = Employment.objects.get_at(
+                user=self, date=date.today()
+            )
         except Employment.DoesNotExist:
-            return None
+            self._active_employment = None
+        return self._active_employment
