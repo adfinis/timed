@@ -28,3 +28,10 @@ class IdFilter(NumberFilter):
 
 class IdInFilter(BaseInFilter, IdFilter):
     """In filter to use with primary keys (ids)."""
+
+
+def filter_or_exclude(qs, value, *args, **kwargs):
+    """Filter queryset if `value` is truthy, otherwise exclude."""
+    if value:
+        return qs.filter(*args, **kwargs)
+    return qs.exclude(*args, **kwargs)

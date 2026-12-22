@@ -9,7 +9,9 @@ from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
+from django.db.models import Exists, OuterRef, Q
 
+from timed.projects.models import CustomerAssignee, ProjectAssignee, TaskAssignee
 from timed.utils import round_timedelta
 
 if TYPE_CHECKING:
@@ -72,6 +74,52 @@ class Attendance(models.Model):
         return f"{self.user}: {self.date:%Y-%m-%d} {self.from_time:%H:%M} - {self.to_time:%H:%M}"
 
 
+class ReportQuerySet(models.QuerySet):
+    @staticmethod
+    def task_assignee_exists(**kwargs):
+        return Exists(
+            TaskAssignee.objects.filter(task_id=OuterRef("task_id"), **kwargs)
+        )
+
+    @staticmethod
+    def project_assignee_exists(**kwargs):
+        return Exists(
+            ProjectAssignee.objects.filter(
+                project_id=OuterRef("task__project_id"), **kwargs
+            )
+        )
+
+    @staticmethod
+    def customer_assignee_exists(**kwargs):
+        return Exists(
+            CustomerAssignee.objects.filter(
+                customer_id=OuterRef("task__project__customer_id"), **kwargs
+            )
+        )
+
+    @classmethod
+    def assignee_filters(cls, **kwargs):
+        return (
+            cls.customer_assignee_exists(**kwargs),
+            cls.project_assignee_exists(**kwargs),
+            cls.task_assignee_exists(**kwargs),
+        )
+
+    @classmethod
+    def assignee_filter(cls, **kwargs) -> Q:  # noqa: ANN003
+        """Return a Q expression matching reports by task, project, or customer assignee.
+
+        Example:
+        -------
+        ```py
+        # filter reports where user is a reviewer
+        queryset.filter(queryset.assignee_filter(user=user, is_reviewer=True))
+        ```
+
+        """
+        return Q(*cls.assignee_filters(**kwargs), _connector=Q.OR)
+
+
 class Report(models.Model):
     """Report model.
 
@@ -101,6 +149,8 @@ class Report(models.Model):
     remaining_effort = models.DurationField(default=timedelta(0), null=True)
 
     search_vector = SearchVectorField(null=True)
+
+    objects = ReportQuerySet.as_manager()
 
     class Meta:
         """Meta information for the report model."""

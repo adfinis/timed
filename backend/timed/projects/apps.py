@@ -8,3 +8,7 @@ class ProjectsConfig(AppConfig):
 
     name = "timed.projects"
     label = "projects"
+
+    def ready(self):
+        # Implicitly connect signal handlers decorated with @receiver.
+        from . import signals  # noqa: F401, PLC0415
