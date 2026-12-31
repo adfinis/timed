@@ -42,4 +42,25 @@ module("Acceptance | users edit index", function (hooks) {
     assert.dom("[data-test-absences]").exists();
     assert.dom("[data-test-absences] tbody tr").exists({ count: N });
   });
+
+  test("it renders without any reports and without an active employment", async function (assert) {
+    const employee = this.server.create("user", {
+      supervisorIds: [this.user.id],
+    });
+    this.server.schema.employments.where({ userId: employee.id }).destroy();
+    this.server.get(
+      "/worktime-balances",
+      ({ worktimeBalances }, { queryParams: { date } }) =>
+        worktimeBalances.where((balance) =>
+          balance.date.hasSame(DateTime.fromISO(date), "day"),
+        ),
+    );
+
+    await visit(`/users/${employee.id}`);
+
+    assert.dom("[data-test-general-information]").exists();
+    assert
+      .dom(".user-header-worktime-balance-last-valid-timesheet h2")
+      .hasText(DateTime.now().toFormat("dd.MM.yyyy"));
+  });
 });
