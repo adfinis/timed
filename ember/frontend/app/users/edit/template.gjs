@@ -1,6 +1,7 @@
 import { LinkTo } from "@ember/routing";
 import can from "ember-can/helpers/can";
 import { or } from "ember-truth-helpers";
+import { DateTime } from "luxon";
 import LoadingIcon from "ui-core/components/loading-icon";
 import { dateToString } from "ui-core/utils/date";
 
@@ -12,6 +13,7 @@ import formatDuration from "timed/helpers/format-duration";
 import media from "timed/helpers/media";
 
 const at = (arr, idx) => arr[idx];
+const today = () => DateTime.now();
 
 <template>
   {{#if (can "read user" @model)}}
@@ -49,7 +51,7 @@ const at = (arr, idx) => arr[idx];
                   class="text-foreground-muted text-base uppercase sm:text-lg md:text-xl lg:text-2xl"
                 >
                   {{dateToString
-                    (or balance.date @model.activeEmployment.start)
+                    (or balance.date @model.activeEmployment.start (today))
                   }}
                 </h2>
                 <div
